@@ -1,5 +1,10 @@
 #!/system/bin/sh
 
+if [ "${SURFING_SERVICE_SHELL:-}" != "mksh" ]; then
+    export SURFING_SERVICE_SHELL=mksh
+    exec /system/bin/sh "$0" "$@"
+fi
+
 [ -f /dev/.surf_svc_boot ] && exit 0
 : > /dev/.surf_svc_boot
 
@@ -10,18 +15,23 @@ BASE_MODULES_DIR="/data/adb/modules"
 SURFING_DIR="${BASE_MODULES_DIR}/Surfing"
 SCRIPTS_DIR="/data/adb/box_bll/scripts"
 
+[ -f "${SCRIPTS_DIR}/box.config" ] && . "${SCRIPTS_DIR}/box.config"
+state_dir="${state_dir:-/dev/.surfing}"
+
 (
 until [ "$(getprop sys.boot_completed)" = "1" ]; do
   sleep 3
 done
-SURFING_BOOT=1 "${SCRIPTS_DIR}/start.sh"
+SURFING_BOOT=1 "${SCRIPTS_DIR}/start"
 ) &
 
 HOSTS_PATH="/data/adb/box_bll/clash/etc"
 HOSTS_FILE="${HOSTS_PATH}/hosts"
 SYSTEM_HOSTS="/system/etc/hosts"
 
-mkdir -p "$HOSTS_PATH" "/dev/tmp"
+/system/bin/mkdir -p "$HOSTS_PATH" "$state_dir"
+chmod 700 "$state_dir" 2>/dev/null
+[ -w "$state_dir" ] || echo "状态目录不可写: $state_dir" >&2
 
 if [ -f "$HOSTS_FILE" ]; then
     mount -o bind "$HOSTS_FILE" "$SYSTEM_HOSTS" 2>/dev/null

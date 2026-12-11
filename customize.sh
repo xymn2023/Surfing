@@ -27,7 +27,7 @@ SURFING_TILE_ZIP="$MODPATH/SurfingTile.zip"
 
 [ ! -d "$service_dir" ] && mkdir -p "$service_dir"; unzip -qo "${ZIPFILE}" -x 'META-INF/*' -d "$MODPATH"
 
-init_busybox_toolchain() { chmod 755 "$BIN_PATH/busybox" && (cd "$BIN_PATH" && find . -type l -delete && ./busybox --install -s .); }
+init_busybox_toolchain() { chmod 755 "$BIN_PATH/busybox" && (cd "$BIN_PATH" && find . -type l -delete && ./busybox --install -s . && /system/bin/rm -f mkdir); }
 
 run_watch() { nohup inotifyd "${SCRIPTS_PATH}/$1" "$2" >/dev/null 2>&1 & }
 
@@ -236,7 +236,7 @@ sync_version_from_module_prop
       [ -f "$OLD_CONFIG" ] && {
         print_lang "正在迁移网络服务控制设置..." "Migrating network service control settings..."
         TMP_CONFIG="${NEW_CONFIG}.tmp"; cp -f "$NEW_CONFIG" "$TMP_CONFIG"
-        VARS="enable_network_service_control bypass_via_iptables enable_cellular_proxy enable_wifi_proxy enable_ssid_filter enable_mac_filter use_wifi_list_mode blacklist_wifi_macs whitelist_wifi_macs blacklist_wifi_ssids whitelist_wifi_ssids ap_list gid_list user_packages_list proxy_mode proxy_method ipv6"
+        VARS="enable_network_service_control bypass_via_iptables enable_cellular_proxy enable_wifi_proxy enable_ssid_filter enable_mac_filter use_wifi_list_mode blacklist_wifi_macs whitelist_wifi_macs blacklist_wifi_ssids whitelist_wifi_ssids ap_list enable_ap_proxy ap_bypass_dns gid_list user_packages_list proxy_mode proxy_method ipv6 ipv6_disable_exclude"
         for var in $VARS; do
           val=$(grep "^${var}=" "$OLD_CONFIG" | cut -d'=' -f2-)
           [ -n "$val" ] && sed "s@^${var}=.*@${var}=${val}@" "$TMP_CONFIG" > "${TMP_CONFIG}.bak" && mv -f "${TMP_CONFIG}.bak" "$TMP_CONFIG"
@@ -285,6 +285,7 @@ set_perm_recursive "$BIN_PATH" 0 0 0755 0755
 set_perm_recursive "$BOX_BLL_PATH/clash/etc" 0 0 0755 0644
 set_perm "$service_dir/Surfing_service.sh" 0 0 0700
 
+rm -f "$BOX_BLL_PATH/scripts/start.sh"
 chmod ugo+x "$BOX_BLL_PATH/scripts/"*
 
 rm -f customize.sh
